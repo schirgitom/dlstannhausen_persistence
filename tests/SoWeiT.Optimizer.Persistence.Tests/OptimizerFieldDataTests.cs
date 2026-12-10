@@ -14,6 +14,8 @@ public sealed class OptimizerFieldDataTests
     [InlineData("PvYield", null)]
     [InlineData("StationConsumption", null)]
     [InlineData("DirectLinePower", null)]
+    [InlineData("DirectLineTotalConsumptionWatt", "12345")]
+    [InlineData("HouseTotalConsumptionWatt", "12345")]
     public void FieldDataMessage_DeserializesAllTypes(string type, string? customer)
     {
         var json = JsonSerializer.Serialize(new
@@ -88,6 +90,12 @@ public sealed class OptimizerFieldDataTests
     [InlineData("Station01", "Power", 1.0, "PvYield", null, null)]
     [InlineData("Station01", "Power", 1.0, "CustomerMeter", "2026-10-11T12:00:00Z", null)]
     [InlineData("Station01", "Power", 1.0, "PvYield", "2026-10-11T12:00:00Z", "12345")]
+    [InlineData("Station01", "TotalConsumptionWatt", 1.0, "DirectLineTotalConsumptionWatt", "2026-10-11T12:00:00Z", null)]
+    [InlineData("Station01", "TotalConsumptionWatt", 1.0, "HouseTotalConsumptionWatt", "2026-10-11T12:00:00Z", null)]
+    [InlineData("Station01", "PowerWatt", 1.0, "DirectLineTotalConsumptionWatt", "2026-10-11T12:00:00Z", "12345")]
+    [InlineData("Station01", "PowerWatt", 1.0, "HouseTotalConsumptionWatt", "2026-10-11T12:00:00Z", "12345")]
+    [InlineData("Station01", "TotalConsumptionWatt", null, "HouseTotalConsumptionWatt", "2026-10-11T12:00:00Z", "12345")]
+    [InlineData("Station01", "TotalConsumptionWatt", double.PositiveInfinity, "DirectLineTotalConsumptionWatt", "2026-10-11T12:00:00Z", "12345")]
     public void Append_RejectsInvalidMeasurements(
         string? station, string? variable, double? value, string type, string? timestamp, string? customer)
     {
@@ -240,6 +248,59 @@ public sealed class OptimizerFieldDataTests
 
         using var db = factory.CreateDbContext();
         Assert.Empty(db.CustomerAvailability);
+    }
+
+    [Theory]
+    [InlineData("DirectLineTotalConsumptionWatt", 1306.75)]
+    [InlineData("HouseTotalConsumptionWatt", 2412.5)]
+    public void Append_StoresCustomerTotalConsumptionFromRabbitMq(string type, double value)
+    {
+        using var connection = new SqliteConnection("Data Source=:memory:");
+        connection.Open();
+        var factory = CreateFactory(connection);
+        var store = new EfCoreOptimizerFieldDataStore(factory, NullLogger<EfCoreOptimizerFieldDataStore>.Instance);
+        var json = JsonSerializer.Serialize(new
+        {
+            Station = "Kunde_1",
+            Variable = "TotalConsumptionWatt",
+            Type = type,
+            Customer = "12345",
+            Value = value,
+            Timestamp = "2026-12-10T12:48:15+01:00",
+            Valid = false
+        });
+
+        var data = OptimizerFieldData.Deserialize(System.Text.Encoding.UTF8.GetBytes(json),
+            new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        store.Append(data);
+
+        using var db = factory.CreateDbContext();
+        var entry = Assert.Single(db.FieldData);
+        Assert.Equal("TotalConsumptionWatt", entry.Variable);
+        Assert.Equal(type, entry.Type);
+        Assert.Equal("Kunde_1", entry.Station);
+        Assert.Equal(value, entry.Value);
+        Assert.Equal(1, entry.CustomerId);
+        Assert.Equal(DateTimeOffset.Parse("2026-12-10T11:48:15Z"), entry.Timestamp);
+        Assert.Empty(db.CustomerAvailability);
+    }
+
+    [Theory]
+    [InlineData("DirectLineTotalConsumptionWatt")]
+    [InlineData("HouseTotalConsumptionWatt")]
+    public void Append_RejectsUnknownCustomerForTotalConsumption(string type)
+    {
+        using var connection = new SqliteConnection("Data Source=:memory:");
+        connection.Open();
+        var factory = CreateFactory(connection);
+        var store = new EfCoreOptimizerFieldDataStore(factory, NullLogger<EfCoreOptimizerFieldDataStore>.Instance);
+
+        Assert.Throws<InvalidOperationException>(() => store.Append(
+            new OptimizerFieldData("Kunde_99", "TotalConsumptionWatt", 120, type,
+                DateTimeOffset.UtcNow, "unknown")));
+
+        using var db = factory.CreateDbContext();
+        Assert.Empty(db.FieldData);
     }
 
     [Fact]

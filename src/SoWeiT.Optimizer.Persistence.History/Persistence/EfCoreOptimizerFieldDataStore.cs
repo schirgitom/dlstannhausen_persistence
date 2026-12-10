@@ -29,13 +29,15 @@ public sealed class EfCoreOptimizerFieldDataStore : IOptimizerFieldDataStore
             throw new ArgumentException("Timestamp is required.");
         }
 
-        if (data.Type is not ("CustomerMeter" or "PvYield" or "StationConsumption" or "DirectLinePower" or "Schaltzustand"))
+        if (data.Type is not ("CustomerMeter" or "PvYield" or "StationConsumption" or "DirectLinePower" or
+            "Schaltzustand" or "DirectLineTotalConsumptionWatt" or "HouseTotalConsumptionWatt"))
         {
             throw new ArgumentException($"Unsupported field data type '{data.Type}'.");
         }
 
         var customerNumber = data.Customer?.Trim();
-        var isCustomerData = data.Type is "CustomerMeter" or "Schaltzustand";
+        var isCustomerData = data.Type is "CustomerMeter" or "Schaltzustand" or
+            "DirectLineTotalConsumptionWatt" or "HouseTotalConsumptionWatt";
         if (isCustomerData && string.IsNullOrEmpty(customerNumber))
         {
             throw new ArgumentException("Customer data requires a customer number.");
@@ -50,6 +52,12 @@ public sealed class EfCoreOptimizerFieldDataStore : IOptimizerFieldDataStore
         if (data.Type == "Schaltzustand" && !isSwitchState)
         {
             throw new ArgumentException("Schaltzustand requires Variable = Schaltzustand.");
+        }
+
+        if (data.Type is "DirectLineTotalConsumptionWatt" or "HouseTotalConsumptionWatt" &&
+            data.Variable.Trim() != "TotalConsumptionWatt")
+        {
+            throw new ArgumentException($"{data.Type} requires Variable = TotalConsumptionWatt.");
         }
 
         var isAvailability = data.Type == "CustomerMeter" && data.Variable.Trim() == "RequiredPowerWatt";

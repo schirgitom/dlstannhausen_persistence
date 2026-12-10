@@ -22,9 +22,26 @@ measurements, also supply `Customer` as the customer number already stored in
 ```
 
 `Type` must be one of `CustomerMeter`, `PvYield`, `StationConsumption`,
-`DirectLinePower`, or `Schaltzustand`. Omit `Customer` for the PV, station
-consumption, and direct-line types. Use `Variable` to
-identify the measured quantity and its unit; the persister does not convert values.
+`DirectLinePower`, `Schaltzustand`, `DirectLineTotalConsumptionWatt`, or
+`HouseTotalConsumptionWatt`. The two total-consumption types require
+`Variable = TotalConsumptionWatt` and a `Customer` number; they are stored as
+separate customer-linked measurements in `optimizer_field_data`. For example:
+
+```json
+{
+  "Station": "Kunde_1",
+  "Variable": "TotalConsumptionWatt",
+  "Type": "DirectLineTotalConsumptionWatt",
+  "Customer": "12345",
+  "Value": 1306.75,
+  "Timestamp": "2026-12-10T12:48:15+01:00"
+}
+```
+
+Send `Type = HouseTotalConsumptionWatt` for the house total in the same format.
+Omit `Customer` for PV yield, station consumption, and direct-line power.
+Use `Variable` to identify the measured quantity and its unit; the persister
+does not convert values.
 The worker resolves the customer number to the existing customer ID, stores the
 measurement in `optimizer_field_data`, and normalizes its timestamp to UTC.
 Messages with invalid values or unknown customers are retried up to
