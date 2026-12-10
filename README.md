@@ -3,7 +3,7 @@
 The worker consumes two durable RabbitMQ queues:
 
 - `optimizer.history` (`RabbitMq:QueueName`): existing optimizer session and request history events.
-- `optimizer.fielddata` (`RabbitMq:FieldDataQueueName`): individual field measurements.
+- `optimizer.fielddata` (`RabbitMq:FieldDataQueueName`): field measurements and customer availability.
 
 Each field measurement is a JSON object with `Station`, `Variable`, numeric `Value`,
 `Type`, and `Timestamp` (an ISO 8601 date/time with time-zone offset). For customer
@@ -21,13 +21,66 @@ measurements, also supply `Customer` as the customer number already stored in
 }
 ```
 
-`Type` must be one of `CustomerMeter`, `PvYield`, `StationConsumption`, or
-`DirectLinePower`. Omit `Customer` for the other three types. Use `Variable` to
+`Type` must be one of `CustomerMeter`, `PvYield`, `StationConsumption`,
+`DirectLinePower`, or `Schaltzustand`. Omit `Customer` for the PV, station
+consumption, and direct-line types. Use `Variable` to
 identify the measured quantity and its unit; the persister does not convert values.
 The worker resolves the customer number to the existing customer ID, stores the
 measurement in `optimizer_field_data`, and normalizes its timestamp to UTC.
 Messages with invalid values or unknown customers are retried up to
 `RabbitMq:MaxRetryCount` and then rejected without requeue.
+
+For customer connection status, send `Type = CustomerMeter`,
+`Variable = RequiredPowerWatt`, the customer's number in `Customer`, and
+boolean `Valid` on the same `optimizer.fielddata` queue:
+
+```json
+{
+  "Station": "Station01",
+  "Variable": "RequiredPowerWatt",
+  "Type": "CustomerMeter",
+  "Customer": "12345",
+  "Timestamp": "2026-10-11T12:00:00+02:00",
+  "Valid": false
+}
+```
+
+`Valid: true` means connected; `Valid: false` means disconnected. `Value`
+may be omitted for either status. A finite `Value` is stored as a measurement
+only when `Valid` is `true` (or absent, for older messages). Status messages
+are stored in the separate `customer_availability` table: one interval per
+customer and state, with `StartedAtUtc`, `LastObservedAtUtc`, and `EndedAtUtc`
+(null for the current interval). Repeated observations extend
+`LastObservedAtUtc`; older or duplicate timestamps do not alter the current
+state. Existing measurements without `Valid` do not establish availability.
+If no new messages arrive, the last explicit status remains unchanged; compare
+`LastObservedAtUtc` with a monitoring timeout to identify a **stale/unknown**
+connection rather than interpreting silence as `Valid: false`.
+
+For the actual customer switch state, publish `Variable = Schaltzustand` and
+`Type = Schaltzustand` (or `CustomerMeter`) to `optimizer.fielddata`. The
+Boolean `Value` is stored in `optimizer_field_data` as 1 for on / 0 for off,
+linked to the customer number. Numeric 1 and 0 are also accepted. This is
+the *measured* state, distinct from the optimizer's intended `ShouldSwitch`.
+For example:
+
+```json
+{
+  "Station": "Kunde_1",
+  "Variable": "Schaltzustand",
+  "Type": "Schaltzustand",
+  "Customer": "12345",
+  "Timestamp": "2026-10-23T10:04:30+02:00",
+  "Value": false
+}
+```
+
+`Valid` is ignored for all measurements other than
+`CustomerMeter` / `RequiredPowerWatt`, even if Node-RED sends it. It does not
+change customer availability or suppress a switch-state measurement. Node-RED's
+`msg.payload.value` must be copied to the top-level `Value` of the outgoing
+RabbitMQ JSON. The sender must also include `Timestamp`. As with other field
+data, this is one stored measurement per message, not just per state change.
 
 ## Grafana dashboards
 
@@ -58,7 +111,14 @@ switch-transition panels. Total counts and the session table include all
 records regardless of the time picker. Long ranges are downsampled to
 interval averages for performance. Both dashboards display `ShouldSwitch`
 as the optimizer's *intended* switching decision, not a measured contact
-state. "Calculated PV surplus" is `max(AvailablePvPowerWatt -
+state. The lifetime **Soll-Schaltzustand und Offline je Kunde** panel also
+appears directly below the optimizer PV/consumption chart, in place of the
+former **Soll-EIN je Optimierer-Lauf** panel. It shows explicit offline
+transitions (0 = AUS, 1 = EIN, 2 = Offline) and carries
+the last known state across session boundaries for visualization, without
+interpreting missing messages as offline. A final point at the selected time
+range's end keeps each known customer state visible to the right edge.
+"Calculated PV surplus" is `max(AvailablePvPowerWatt -
 ConsumedPowerWatt, 0)` from `run` events, not measured export. Field power
 charts for PV, stations, and DLS include only messages whose `Variable` is
 `PowerWatt`. The customer chart includes `Leistung` (as sent by the current

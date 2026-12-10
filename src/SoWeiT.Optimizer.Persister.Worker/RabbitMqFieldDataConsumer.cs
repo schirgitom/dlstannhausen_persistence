@@ -95,8 +95,7 @@ public sealed class RabbitMqFieldDataConsumer : BackgroundService
         try
         {
             _logger.LogDebug("Processing field data delivery {DeliveryTag}", args.DeliveryTag);
-            var message = JsonSerializer.Deserialize<OptimizerFieldData>(args.Body.Span, _serializerOptions)
-                ?? throw new InvalidOperationException("Could not deserialize field data message.");
+            var message = OptimizerFieldData.Deserialize(args.Body.Span, _serializerOptions);
             _store.Append(message);
             _channel.BasicAck(deliveryTag: args.DeliveryTag, multiple: false);
             _logger.LogDebug(

@@ -22,6 +22,45 @@ namespace SoWeiT.Optimizer.Persistence.History.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("SoWeiT.Optimizer.Persistence.History.Data.CustomerAvailabilityEntry", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("CustomerId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTimeOffset?>("EndedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsOnline")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTimeOffset>("LastObservedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset>("StartedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Station")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CustomerId")
+                        .IsUnique()
+                        .HasFilter("\"EndedAtUtc\" IS NULL");
+
+                    b.HasIndex("CustomerId", "StartedAtUtc");
+
+                    b.ToTable("customer_availability", (string)null);
+                });
+
             modelBuilder.Entity("SoWeiT.Optimizer.Persistence.History.Data.CustomerEntry", b =>
                 {
                     b.Property<long>("Id")
@@ -213,6 +252,17 @@ namespace SoWeiT.Optimizer.Persistence.History.Migrations
                     b.ToTable("optimizer_sessions", (string)null);
                 });
 
+            modelBuilder.Entity("SoWeiT.Optimizer.Persistence.History.Data.CustomerAvailabilityEntry", b =>
+                {
+                    b.HasOne("SoWeiT.Optimizer.Persistence.History.Data.CustomerEntry", "Customer")
+                        .WithMany("Availability")
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Customer");
+                });
+
             modelBuilder.Entity("SoWeiT.Optimizer.Persistence.History.Data.OptimizerFieldDataEntry", b =>
                 {
                     b.HasOne("SoWeiT.Optimizer.Persistence.History.Data.CustomerEntry", "Customer")
@@ -255,6 +305,8 @@ namespace SoWeiT.Optimizer.Persistence.History.Migrations
 
             modelBuilder.Entity("SoWeiT.Optimizer.Persistence.History.Data.CustomerEntry", b =>
                 {
+                    b.Navigation("Availability");
+
                     b.Navigation("FieldData");
 
                     b.Navigation("RequestUsers");

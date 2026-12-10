@@ -4,7 +4,7 @@
   "tags": ["optimizer", "direktleitung", "historie"],
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 2,
+  "version": 5,
   "refresh": "5m",
   "time": {"from": "2026-01-01T00:00:00Z", "to": "now"},
   "graphTooltip": 1,
@@ -62,30 +62,12 @@
       ]
     },
     {
-      "id": 5,
-      "type": "timeseries",
-      "title": "Soll-EIN je Optimierer-Lauf",
-      "description": "Mittlere Anzahl Soll-EIN-Entscheidungen pro run im Zeitintervall, keine tatsächlichen Schaltvorgänge.",
-      "datasource": {"type": "grafana-postgresql-datasource", "uid": "${DS_POSTGRES}"},
-      "gridPos": {"h": 9, "w": 12, "x": 0, "y": 15},
-      "fieldConfig": {"defaults": {"unit": "none", "decimals": 1, "min": 0, "custom": {"drawStyle": "line", "lineWidth": 2, "spanNulls": false}}, "overrides": []},
-      "options": {"legend": {"displayMode": "hidden"}, "tooltip": {"mode": "single"}},
-      "targets": [
-        {
-          "refId": "A",
-          "format": "time_series",
-          "rawQuery": true,
-          "rawSql": "WITH runs AS (SELECT r.\"RequestTimestamp\" AS time, count(*) FILTER (WHERE u.\"ShouldSwitch\" IS TRUE) AS on_count FROM optimizer_requests r LEFT JOIN optimizer_request_users u ON u.\"RequestEntryId\" = r.\"Id\" WHERE r.\"RequestType\" = 'run' AND $__timeFilter(r.\"RequestTimestamp\") GROUP BY r.\"Id\", r.\"RequestTimestamp\") SELECT $__timeGroupAlias(time, $__interval), avg(on_count)::double precision AS \"Soll EIN (Durchschnitt)\" FROM runs GROUP BY 1 ORDER BY 1"
-        }
-      ]
-    },
-    {
       "id": 6,
       "type": "barchart",
       "title": "Soll-Schaltwechsel je Kunde",
       "description": "Änderungen von ShouldSwitch zwischen aufeinanderfolgenden run-Ereignissen derselben Session. Keine physisch gemessenen Schaltungen.",
       "datasource": {"type": "grafana-postgresql-datasource", "uid": "${DS_POSTGRES}"},
-      "gridPos": {"h": 9, "w": 12, "x": 12, "y": 15},
+      "gridPos": {"h": 9, "w": 24, "x": 0, "y": 27},
       "fieldConfig": {"defaults": {"unit": "none", "decimals": 0}, "overrides": []},
       "options": {"orientation": "horizontal", "xField": "Kunde", "showValue": "auto", "stacking": "off", "legend": {"displayMode": "list", "placement": "bottom"}, "tooltip": {"mode": "multi"}},
       "targets": [
@@ -103,7 +85,7 @@
       "title": "PV-Wechselrichter: Leistung je Station",
       "description": "Intervall-Mittelwerte der PvYield/PowerWatt-Feldmessungen.",
       "datasource": {"type": "grafana-postgresql-datasource", "uid": "${DS_POSTGRES}"},
-      "gridPos": {"h": 9, "w": 12, "x": 0, "y": 33},
+      "gridPos": {"h": 9, "w": 12, "x": 0, "y": 45},
       "fieldConfig": {"defaults": {"unit": "watt", "custom": {"drawStyle": "line", "lineWidth": 2, "spanNulls": false}}, "overrides": []},
       "options": {"legend": {"displayMode": "list", "placement": "bottom"}, "tooltip": {"mode": "multi"}},
       "targets": [
@@ -121,7 +103,7 @@
       "title": "Verbrauchsstationen: Leistung je Station",
       "description": "Intervall-Mittelwerte der StationConsumption/PowerWatt-Feldmessungen.",
       "datasource": {"type": "grafana-postgresql-datasource", "uid": "${DS_POSTGRES}"},
-      "gridPos": {"h": 9, "w": 12, "x": 12, "y": 33},
+      "gridPos": {"h": 9, "w": 12, "x": 12, "y": 45},
       "fieldConfig": {"defaults": {"unit": "watt", "custom": {"drawStyle": "line", "lineWidth": 2, "spanNulls": false}}, "overrides": []},
       "options": {"legend": {"displayMode": "list", "placement": "bottom"}, "tooltip": {"mode": "multi"}},
       "targets": [
@@ -139,7 +121,7 @@
       "title": "Leistung Richtung DLS",
       "description": "Intervall-Mittelwerte der DirectLinePower/PowerWatt-Feldmessungen, Vorzeichen unverändert.",
       "datasource": {"type": "grafana-postgresql-datasource", "uid": "${DS_POSTGRES}"},
-      "gridPos": {"h": 9, "w": 12, "x": 0, "y": 42},
+      "gridPos": {"h": 9, "w": 12, "x": 0, "y": 54},
       "fieldConfig": {"defaults": {"unit": "watt", "custom": {"drawStyle": "line", "lineWidth": 2, "spanNulls": false}}, "overrides": []},
       "options": {"legend": {"displayMode": "list", "placement": "bottom"}, "tooltip": {"mode": "multi"}},
       "targets": [
@@ -157,7 +139,7 @@
       "title": "Kundenmesspunkte: Leistung je Kunde",
       "description": "CustomerMeter-Rohwerte mit Variable Leistung oder PowerWatt. Für Leistung ist keine Einheit im Nachrichtennamen festgelegt; die Reihen bleiben getrennt.",
       "datasource": {"type": "grafana-postgresql-datasource", "uid": "${DS_POSTGRES}"},
-      "gridPos": {"h": 9, "w": 12, "x": 12, "y": 42},
+      "gridPos": {"h": 9, "w": 12, "x": 12, "y": 54},
       "fieldConfig": {"defaults": {"unit": "none", "custom": {"drawStyle": "line", "lineWidth": 2, "spanNulls": false}}, "overrides": []},
       "options": {"legend": {"displayMode": "list", "placement": "bottom"}, "tooltip": {"mode": "multi"}},
       "targets": [
@@ -175,7 +157,7 @@
       "title": "Sessions im Überblick",
       "description": "Alle Sessions; run-Zahlen und Leistungs-Mittelwerte je Session. Nicht mit Energie in kWh verwechseln.",
       "datasource": {"type": "grafana-postgresql-datasource", "uid": "${DS_POSTGRES}"},
-      "gridPos": {"h": 11, "w": 24, "x": 0, "y": 51},
+      "gridPos": {"h": 11, "w": 24, "x": 0, "y": 63},
       "fieldConfig": {"defaults": {}, "overrides": []},
       "options": {"showHeader": true, "cellHeight": "sm", "footer": {"show": false}},
       "targets": [
@@ -193,7 +175,7 @@
       "title": "Benötigte Leistung je Kunde (Optimierer)",
       "description": "Intervall-Mittelwert von RequiredPowerWatt je Kunde aus run-Ereignissen; unabhängig von der Soll-Schaltentscheidung.",
       "datasource": {"type": "grafana-postgresql-datasource", "uid": "${DS_POSTGRES}"},
-      "gridPos": {"h": 9, "w": 24, "x": 0, "y": 24},
+      "gridPos": {"h": 9, "w": 24, "x": 0, "y": 36},
       "fieldConfig": {"defaults": {"unit": "watt", "min": 0, "custom": {"drawStyle": "line", "lineWidth": 2, "spanNulls": false}}, "overrides": []},
       "options": {"legend": {"displayMode": "list", "placement": "bottom"}, "tooltip": {"mode": "multi"}},
       "targets": [
@@ -202,6 +184,33 @@
           "format": "time_series",
           "rawQuery": true,
           "rawSql": "SELECT $__timeGroupAlias(r.\"RequestTimestamp\", $__interval), c.\"Name\" || ' (' || COALESCE(c.\"CustomerNumber\", c.\"Id\"::text) || ')' AS metric, avg(u.\"RequiredPowerWatt\") AS value FROM optimizer_requests r JOIN optimizer_request_users u ON u.\"RequestEntryId\" = r.\"Id\" JOIN customers c ON c.\"Id\" = u.\"CustomerId\" WHERE r.\"RequestType\" = 'run' AND $__timeFilter(r.\"RequestTimestamp\") GROUP BY 1, c.\"Id\", c.\"Name\", c.\"CustomerNumber\" ORDER BY 1"
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "type": "state-timeline",
+      "title": "Soll-Schaltzustand und Offline je Kunde",
+      "description": "Soll-EIN/AUS aus allen run-Ereignissen und explizite Offline-Phasen aus customer_availability. Zwischen Ereignissen gilt der zuletzt bekannte Zustand, auch über Session-Grenzen hinweg; kein gemessener Schaltkontakt und keine Timeout-Erkennung.",
+      "datasource": {"type": "grafana-postgresql-datasource", "uid": "${DS_POSTGRES}"},
+      "gridPos": {"h": 12, "w": 24, "x": 0, "y": 15},
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "custom": {"spanNulls": true, "insertNulls": false},
+          "mappings": [{"type": "value", "options": {"0": {"text": "AUS", "color": "red"}, "1": {"text": "EIN", "color": "green"}, "2": {"text": "Offline", "color": "purple"}}}],
+          "color": {"mode": "thresholds"},
+          "thresholds": {"mode": "absolute", "steps": [{"color": "red", "value": null}, {"color": "green", "value": 1}, {"color": "purple", "value": 2}]}
+        },
+        "overrides": []
+      },
+      "options": {"mergeValues": true, "showValue": "auto", "alignValue": "center", "rowHeight": 0.7, "legend": {"showLegend": false}, "tooltip": {"mode": "single"}},
+      "targets": [
+        {
+          "refId": "A",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "WITH runs AS (SELECT r.\"RequestTimestamp\" AS event_time, r.\"Id\" AS request_id, u.\"CustomerId\" AS customer_id, u.\"ShouldSwitch\" AS state, lag(u.\"ShouldSwitch\") OVER (PARTITION BY u.\"CustomerId\" ORDER BY r.\"RequestTimestamp\", r.\"Id\") AS previous_state FROM optimizer_requests r JOIN optimizer_request_users u ON u.\"RequestEntryId\" = r.\"Id\" WHERE r.\"RequestType\" = 'run' AND u.\"ShouldSwitch\" IS NOT NULL AND r.\"RequestTimestamp\" <= $__timeTo()), changes AS (SELECT event_time, request_id, customer_id, state FROM runs WHERE state IS DISTINCT FROM previous_state), customers_in_history AS (SELECT DISTINCT customer_id FROM changes), events AS (SELECT event_time, customer_id FROM changes WHERE $__timeFilter(event_time) UNION SELECT a.\"StartedAtUtc\", a.\"CustomerId\" FROM customer_availability a JOIN customers_in_history h ON h.customer_id = a.\"CustomerId\" WHERE $__timeFilter(a.\"StartedAtUtc\") UNION SELECT $__timeFrom()::timestamptz, customer_id FROM customers_in_history UNION SELECT $__timeTo()::timestamptz, customer_id FROM customers_in_history) SELECT $__time(e.event_time), c.\"Name\" || ' (' || COALESCE(c.\"CustomerNumber\", c.\"Id\"::text) || ')' AS metric, CASE WHEN a.\"IsOnline\" IS FALSE THEN 2 WHEN d.state IS TRUE THEN 1 WHEN d.state IS FALSE THEN 0 END AS value FROM events e JOIN customers c ON c.\"Id\" = e.customer_id LEFT JOIN LATERAL (SELECT d.state FROM changes d WHERE d.customer_id = e.customer_id AND d.event_time <= e.event_time ORDER BY d.event_time DESC, d.request_id DESC LIMIT 1) d ON true LEFT JOIN LATERAL (SELECT a.\"IsOnline\" FROM customer_availability a WHERE a.\"CustomerId\" = e.customer_id AND a.\"StartedAtUtc\" <= e.event_time AND (a.\"EndedAtUtc\" IS NULL OR a.\"EndedAtUtc\" > e.event_time) ORDER BY a.\"StartedAtUtc\" DESC, a.\"Id\" DESC LIMIT 1) a ON true WHERE d.state IS NOT NULL OR a.\"IsOnline\" IS FALSE ORDER BY 1, c.\"Id\""
         }
       ]
     }

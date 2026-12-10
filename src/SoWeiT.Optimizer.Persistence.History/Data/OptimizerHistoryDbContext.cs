@@ -19,6 +19,8 @@ public sealed class OptimizerHistoryDbContext : DbContext
 
     public DbSet<OptimizerFieldDataEntry> FieldData => Set<OptimizerFieldDataEntry>();
 
+    public DbSet<CustomerAvailabilityEntry> CustomerAvailability => Set<CustomerAvailabilityEntry>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         var customers = modelBuilder.Entity<CustomerEntry>();
@@ -97,6 +99,22 @@ public sealed class OptimizerHistoryDbContext : DbContext
         fieldData.HasIndex(x => new { x.CustomerId, x.Timestamp });
         fieldData.HasOne(x => x.Customer)
             .WithMany(x => x.FieldData)
+            .HasForeignKey(x => x.CustomerId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        var availability = modelBuilder.Entity<CustomerAvailabilityEntry>();
+        availability.ToTable("customer_availability");
+        availability.HasKey(x => x.Id);
+        availability.Property(x => x.Id).ValueGeneratedOnAdd();
+        availability.Property(x => x.CustomerId).IsRequired();
+        availability.Property(x => x.Station).HasMaxLength(256).IsRequired();
+        availability.Property(x => x.IsOnline).IsRequired();
+        availability.Property(x => x.StartedAtUtc).IsRequired();
+        availability.Property(x => x.LastObservedAtUtc).IsRequired();
+        availability.HasIndex(x => new { x.CustomerId, x.StartedAtUtc });
+        availability.HasIndex(x => x.CustomerId).IsUnique().HasFilter("\"EndedAtUtc\" IS NULL");
+        availability.HasOne(x => x.Customer)
+            .WithMany(x => x.Availability)
             .HasForeignKey(x => x.CustomerId)
             .OnDelete(DeleteBehavior.Restrict);
     }

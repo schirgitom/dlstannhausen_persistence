@@ -13,4 +13,6 @@ public sealed class CustomerEntry
     public ICollection<OptimizerRequestUserEntry> RequestUsers { get; set; } = new List<OptimizerRequestUserEntry>();
 
     public ICollection<OptimizerFieldDataEntry> FieldData { get; set; } = new List<OptimizerFieldDataEntry>();
+
+    public ICollection<CustomerAvailabilityEntry> Availability { get; set; } = new List<CustomerAvailabilityEntry>();
 }
